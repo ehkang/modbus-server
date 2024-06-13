@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-type MessageHandler func(conn net.Conn, msg []byte) []byte
+type MessageHandler func(msg []byte) []byte
 
 // Client 表示一个客户端连接
 type Client struct {
@@ -105,7 +105,8 @@ func (s *Server) readFromClient(client *Client) {
 		// 调用注册的消息处理回调函数
 		if s.messageHnd != nil {
 			go func() {
-				replay := s.messageHnd(client.conn, msg)
+				replay := s.messageHnd(msg)
+				fmt.Println(replay)
 				s.SendMessageToClient(client.conn, replay)
 			}()
 		} else {
