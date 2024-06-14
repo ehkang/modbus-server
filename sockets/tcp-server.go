@@ -106,7 +106,6 @@ func (s *Server) readFromClient(client *Client) {
 		if s.messageHnd != nil {
 			go func() {
 				replay := s.messageHnd(msg)
-				fmt.Println(replay)
 				s.SendMessageToClient(client.conn, replay)
 			}()
 		} else {

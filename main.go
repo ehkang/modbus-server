@@ -6,6 +6,31 @@ import (
 	"modbus-server/sockets"
 )
 
+var cache []byte = make([]byte, 10000)
+
+type ModbusTcpRequest struct {
+	MBAPHeader
+	DeviceAddress   uint8  //设备地址
+	FunctionCode    uint8  //功能码
+	StartingAddress uint16 //起始地址
+	Data            []byte // 要写入的数据
+	Quantity        uint16 //要读取的数量
+}
+
+type ModbusTcpResponse struct {
+	MBAPHeader
+	DeviceAddress uint8  //设备地址
+	FunctionCode  uint8  //功能码
+	Data          []byte //数据
+}
+
+type MBAPHeader struct {
+	TransactionID uint16 //事务ID高低位
+	ProtocolID    uint16 //协议标识符
+	Length        uint16 //数据长度，不包括MBAP Header的长度
+	//UnitID        uint8  //单元标识符 设备地址
+}
+
 func main() {
 	server := &sockets.Server{}
 	server.RegisterMessageHandler(MessageHandler)
@@ -19,7 +44,7 @@ func main() {
 	select {}
 }
 
-func MessageHandler(modbusTCPRequest []byte) []byte {
+func MessageHandler(requestBytes []byte) []byte {
 	// 模拟Modbus TCP请求数据
 	// 这里只模拟了Modbus部分，实际请求还包括MBAP Header
 	//modbusTCPRequest = []byte{
@@ -33,61 +58,82 @@ func MessageHandler(modbusTCPRequest []byte) []byte {
 	//	0x00, 0x03, // 寄存器数量
 	//}
 
-	// 解析Modbus TCP请求
-	transactionID := binary.BigEndian.Uint16(modbusTCPRequest[0:2])
-	protocolID := binary.BigEndian.Uint16(modbusTCPRequest[2:4])
-	length := int(binary.BigEndian.Uint16(modbusTCPRequest[4:6]))
-
-	unitID := modbusTCPRequest[6]
-	deviceAddress, functionCode, startingAddress, quantity := parseModbusMessage(modbusTCPRequest[7:])
-
-	// 根据请求获取数据（这里只是一个示例，实际应用中需要根据实际数据源获取）
-	registerValues := getRegisterValues(startingAddress, quantity)
-
-	// 构建Modbus TCP响应
-	modbusTCPResponse := buildModbusTCPResponse(transactionID, protocolID, unitID, deviceAddress, functionCode, registerValues)
-
-	// 输出响应数据
-	fmt.Printf("length: %v\n", length)
-	return modbusTCPResponse
+	request := parseModbusTCPMessage(requestBytes)
+	fmt.Printf("request: %v \n", requestBytes)
+	response := ModbusTcpResponse{
+		MBAPHeader:    request.MBAPHeader,
+		DeviceAddress: request.DeviceAddress,
+		FunctionCode:  request.FunctionCode,
+	}
+	fmt.Printf("request: %+v \n", request)
+	//data := make([]byte, requestMessage.Quantity+1)
+	if request.Quantity == 0 {
+		for i, byte1 := range request.Data {
+			cache[int(request.StartingAddress)+i] = byte1
+		}
+	} else {
+		response.Data = cache[request.StartingAddress : request.StartingAddress+request.Quantity+1]
+	}
+	dd := cache[request.StartingAddress : request.StartingAddress+10]
+	fmt.Println("cache", dd)
+	fmt.Printf("response: %+v \n", response)
+	// 根据解析结果构建响应
+	responseBytes := buildModbusTCPResponse(response)
+	return responseBytes
 }
 
 // 解析Modbus消息
-func parseModbusMessage(message []byte) (deviceAddress, functionCode, startingAddress, quantity int) {
-	deviceAddress = int(message[0])
-	functionCode = int(message[1])
-	startingAddress = int(binary.BigEndian.Uint16(message[2:4]))
-	quantity = int(binary.BigEndian.Uint16(message[4:6]))
-	return deviceAddress, functionCode, startingAddress, quantity
-}
-
-// 根据请求获取寄存器值（示例函数，实际使用时需要根据实际情况实现）
-func getRegisterValues(startingAddress, quantity int) []byte {
-	// 这里只是模拟返回一些数据
-	values := make([]byte, quantity*2) // 假设每个寄存器占用2个字节
-	for i := range values {
-		values[i] = 0xFF // 示例数据
+func parseModbusTCPMessage(message []byte) ModbusTcpRequest {
+	// 解析MBAP Header请求
+	transactionID := binary.BigEndian.Uint16(message[0:2])
+	protocolID := binary.BigEndian.Uint16(message[2:4])
+	length := binary.BigEndian.Uint16(message[4:6])
+	//unitID := message[6]
+	// 解析 Modbus Message
+	deviceAddress := message[6]
+	functionCode := message[7]
+	startingAddress := binary.BigEndian.Uint16(message[8:10])
+	request := ModbusTcpRequest{
+		MBAPHeader:      MBAPHeader{transactionID, protocolID, length},
+		DeviceAddress:   deviceAddress,
+		FunctionCode:    functionCode,
+		StartingAddress: startingAddress}
+	fmt.Println("FunctionCode", request.FunctionCode)
+	switch request.FunctionCode {
+	case 1, 3: //bool读取
+		request.Quantity = binary.BigEndian.Uint16(message[10:12])
+		break
+	case 5, 6: //bool  写入
+		request.Data = message[10:]
+		break
+	case 16: // 字符串 写入
+		request.Data = message[12:]
+		break
 	}
-	return values
+
+	return request
 }
 
 // 构建Modbus TCP响应
-func buildModbusTCPResponse(transactionID, protocolID uint16, unitID byte, deviceAddress, functionCode int, registerValues []byte) []byte {
-	responseLength := 7 + len(registerValues)
-	fmt.Println(responseLength)
-	response := make([]byte, 12+responseLength)
+func buildModbusTCPResponse(response ModbusTcpResponse) []byte {
+	// 这里只是一个示例，实际响应应根据实际读取的数据构建
+	// 假设我们读取到的数据是两个线圈状态，都是ON (0xFF)
+	// 每个线圈状态占用1个字节，所以两个线圈状态占用2个字节
+	//response := []byte{0xFF, 0xFF}
 
-	// MBAP Header
-	binary.BigEndian.PutUint16(response[0:2], transactionID)
-	binary.BigEndian.PutUint16(response[2:4], protocolID)
-	binary.BigEndian.PutUint16(response[4:6], uint16(responseLength))
-	response[6] = unitID
+	// 构建MBAP Header
+	// 注意：这里简化处理，不包括事务ID和协议ID，因为它们通常在TCP连接中保持一致
+	mbapHeader := []byte{0, 0, 0, 0, 0, 0}
+	//处理头部
+	binary.BigEndian.PutUint16(mbapHeader[0:2], response.TransactionID)
+	binary.BigEndian.PutUint16(mbapHeader[2:4], response.ProtocolID)
 
-	// Modbus Response
-	response[7] = byte(deviceAddress)
-	response[8] = byte(functionCode)
-	binary.BigEndian.PutUint16(response[9:11], uint16(len(registerValues)))
-	copy(response[11:11+len(registerValues)], registerValues)
+	modbusData := []byte{response.DeviceAddress, response.FunctionCode}
+	modbusData = append(modbusData, response.Data...)
 
-	return response
+	binary.BigEndian.PutUint16(mbapHeader[4:6], uint16(len(modbusData)))
+	// 拼接MBAP Header和响应数据
+	//mbapHeader = append(mbapHeader, []byte{0, 0}...)
+	fullResponse := append(mbapHeader, modbusData...)
+	return fullResponse
 }
