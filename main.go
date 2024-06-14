@@ -116,10 +116,10 @@ func parseModbusTCPMessage(message []byte) ModbusTcpRequest {
 		request.Data = message[10:]
 		break
 	case 6: //写入单个寄存器（Write Single Register）
-		request.Data = message[10:]
+		request.Data = message[12:]
 		break
 	case 15: //写入多个线圈（Write Multiple Coils）
-		request.Data = message[12:]
+		request.Data = message[10:]
 		break
 	case 16: //写入多个寄存器（Write Multiple Registers）
 		request.Data = message[12:]
