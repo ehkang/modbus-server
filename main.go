@@ -72,7 +72,7 @@ func MessageHandler(requestBytes []byte) []byte {
 			cache[int(request.StartingAddress)+i] = byte1
 		}
 	} else {
-		response.Data = cache[request.StartingAddress : request.StartingAddress+request.Quantity+1]
+		response.Data = cache[request.StartingAddress : request.StartingAddress+request.Quantity]
 	}
 	dd := cache[request.StartingAddress : request.StartingAddress+10]
 	fmt.Println("cache", dd)
@@ -100,13 +100,28 @@ func parseModbusTCPMessage(message []byte) ModbusTcpRequest {
 		StartingAddress: startingAddress}
 	fmt.Println("FunctionCode", request.FunctionCode)
 	switch request.FunctionCode {
-	case 1, 3: //bool读取
+	case 1: //读取线圈状态（Read Coils）
 		request.Quantity = binary.BigEndian.Uint16(message[10:12])
 		break
-	case 5, 6: //bool  写入
+	case 2: //读取输入状态（Read Discrete Inputs）
+		request.Quantity = binary.BigEndian.Uint16(message[10:12])
+		break
+	case 3: //读取保持寄存器（Read Holding Registers）
+		request.Quantity = binary.BigEndian.Uint16(message[10:12])
+		break
+	case 4: //读取输入寄存器（Read Input Registers）
+		request.Quantity = binary.BigEndian.Uint16(message[10:12])
+		break
+	case 5: //写入单个线圈（Write Single Coil）
 		request.Data = message[10:]
 		break
-	case 16: // 字符串 写入
+	case 6: //写入单个寄存器（Write Single Register）
+		request.Data = message[10:]
+		break
+	case 15: //写入多个线圈（Write Multiple Coils）
+		request.Data = message[12:]
+		break
+	case 16: //写入多个寄存器（Write Multiple Registers）
 		request.Data = message[12:]
 		break
 	}
