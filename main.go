@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"modbus-server/sockets"
+	"strconv"
 )
 
 var cache []byte = make([]byte, 10000)
@@ -72,7 +73,11 @@ func MessageHandler(requestBytes []byte) []byte {
 			cache[int(request.StartingAddress)+i] = byte1
 		}
 	} else {
+
 		response.Data = cache[request.StartingAddress : request.StartingAddress+request.Quantity]
+		if request.FunctionCode == 1 {
+			response.Data = []byte{255, 0}
+		}
 	}
 	dd := cache[request.StartingAddress : request.StartingAddress+10]
 	fmt.Println("cache", dd)
@@ -113,20 +118,49 @@ func parseModbusTCPMessage(message []byte) ModbusTcpRequest {
 		request.Quantity = binary.BigEndian.Uint16(message[10:12])
 		break
 	case 5: //写入单个线圈（Write Single Coil）
-		request.Data = message[10:]
+		array := message[10:]
+		bytes := make([]byte, 0)
+		for _, b := range array[1:] {
+			bytes = append(bytes, uint8ToBinaryBytes(b)...)
+		}
+		fmt.Println(bytes)
+		request.Data = message[10:12] //头部长度6,
 		break
 	case 6: //写入单个寄存器（Write Single Register）
 		request.Data = message[12:]
 		break
 	case 15: //写入多个线圈（Write Multiple Coils）
+		array := message[10:]
+		Coils2Binary(array)
 		request.Data = message[10:]
 		break
 	case 16: //写入多个寄存器（Write Multiple Registers）
 		request.Data = message[12:]
 		break
 	}
-
 	return request
+}
+
+// 线圈转换为二进制
+func Coils2Binary(data []byte) []byte {
+	bytes := make([]byte, 0)
+	for i := 0; i < len(data); i++ {
+		bytes = append(bytes, uint8ToBinaryBytes(data[i])...)
+	}
+	fmt.Println(bytes)
+	return bytes
+}
+
+// uint8ToBinaryBytes 将一个uint8值转换为表示其二进制形式的[]byte切片
+func uint8ToBinaryBytes(u uint8) []byte {
+	binary := make([]byte, 8) // 创建一个长度为8的切片来存储二进制字符
+
+	// 遍历uint8的每一位，并转换为'0'或'1'
+	for i := 0; i <= 7; i++ {
+		bit := (u >> uint(i)) & 1                  // 获取当前位的值（0或1）
+		binary[i] = strconv.Itoa(int(bit))[0] - 48 // 将0或1转换为byte并存储在切片中
+	}
+	return binary
 }
 
 // 构建Modbus TCP响应
