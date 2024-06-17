@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/binary"
 	"fmt"
+	"math/big"
 	"modbus-server/sockets"
 	"strconv"
 )
@@ -67,6 +68,12 @@ func MessageHandler(requestBytes []byte) []byte {
 		FunctionCode:  request.FunctionCode,
 	}
 	fmt.Printf("request: %+v \n", request)
+
+	toUint8, err := binaryBytesToUint8([]byte{1, 1, 1, 1, 0, 0, 0, 0})
+	if err != nil {
+		fmt.Println(err)
+	}
+	fmt.Println(toUint8)
 	//data := make([]byte, requestMessage.Quantity+1)
 	if request.Quantity == 0 {
 		for i, byte1 := range request.Data {
@@ -161,6 +168,21 @@ func uint8ToBinaryBytes(u uint8) []byte {
 		binary[i] = strconv.Itoa(int(bit))[0] - 48 // 将0或1转换为byte并存储在切片中
 	}
 	return binary
+}
+
+// binaryBytesToUint8 将不定长度的字节数组转换为uint8
+func binaryBytesToUint8(binaryBytes []byte) (uint8, error) {
+	// 使用大整数来存储合并后的字节
+	var value big.Int
+	value.SetBytes(binaryBytes)
+
+	// 将大整数转换为int64
+	intValue := value.Int64()
+
+	// 取最低8位
+	uint8Value := uint8(intValue & 0xFF)
+
+	return uint8Value, nil
 }
 
 // 构建Modbus TCP响应
