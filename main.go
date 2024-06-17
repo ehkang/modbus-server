@@ -7,7 +7,7 @@ import (
 	"strconv"
 )
 
-var cache []byte = make([]byte, 10000)
+var cache = make([]byte, 10000)
 
 type ModbusTcpRequest struct {
 	MBAPHeader
@@ -76,11 +76,11 @@ func MessageHandler(requestBytes []byte) []byte {
 
 		response.Data = cache[request.StartingAddress : request.StartingAddress+request.Quantity]
 		if request.FunctionCode == 1 {
-			response.Data = []byte{255, 0}
+			response.Data = append(response.Data, 0)
 		}
 	}
-	dd := cache[request.StartingAddress : request.StartingAddress+10]
-	fmt.Println("cache", dd)
+	//dd := cache[request.StartingAddress : request.StartingAddress+10]
+	//fmt.Println("cache", dd)
 	fmt.Printf("response: %+v \n", response)
 	// 根据解析结果构建响应
 	responseBytes := buildModbusTCPResponse(response)
@@ -103,7 +103,6 @@ func parseModbusTCPMessage(message []byte) ModbusTcpRequest {
 		DeviceAddress:   deviceAddress,
 		FunctionCode:    functionCode,
 		StartingAddress: startingAddress}
-	fmt.Println("FunctionCode", request.FunctionCode)
 	switch request.FunctionCode {
 	case 1: //读取线圈状态（Read Coils）
 		request.Quantity = binary.BigEndian.Uint16(message[10:12])
@@ -118,21 +117,23 @@ func parseModbusTCPMessage(message []byte) ModbusTcpRequest {
 		request.Quantity = binary.BigEndian.Uint16(message[10:12])
 		break
 	case 5: //写入单个线圈（Write Single Coil）
-		array := message[10:]
-		bytes := make([]byte, 0)
-		for _, b := range array[1:] {
-			bytes = append(bytes, uint8ToBinaryBytes(b)...)
+		//只要一位
+		value := binary.BigEndian.Uint16(message[10:12])
+		if value == 65280 {
+			request.Data = []byte{1}
+		} else if value == 0 {
+			request.Data = []byte{0}
 		}
-		fmt.Println(bytes)
-		request.Data = message[10:12] //头部长度6,
 		break
 	case 6: //写入单个寄存器（Write Single Register）
 		request.Data = message[12:]
 		break
 	case 15: //写入多个线圈（Write Multiple Coils）
-		array := message[10:]
-		Coils2Binary(array)
-		request.Data = message[10:]
+		//array := message[13:]+
+		byteCount := message[12]                                   //使用字节数量
+		request.Quantity = binary.BigEndian.Uint16(message[10:12]) //线圈值的数量
+		bit2 := Coils2Binary(message[13 : 13+byteCount])           //取出来有效值 （若不符合协议规范，额外多出来的直接抛弃）
+		request.Data = bit2[:request.Quantity]
 		break
 	case 16: //写入多个寄存器（Write Multiple Registers）
 		request.Data = message[12:]
@@ -141,13 +142,12 @@ func parseModbusTCPMessage(message []byte) ModbusTcpRequest {
 	return request
 }
 
-// 线圈转换为二进制
+// Coils2Binary 线圈转换为二进制
 func Coils2Binary(data []byte) []byte {
 	bytes := make([]byte, 0)
 	for i := 0; i < len(data); i++ {
 		bytes = append(bytes, uint8ToBinaryBytes(data[i])...)
 	}
-	fmt.Println(bytes)
 	return bytes
 }
 
