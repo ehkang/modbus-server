@@ -5,15 +5,15 @@ import (
 	"fmt"
 )
 
-type ReadCoilsRequest struct {
-	ModbusTcpRequestComm
+type readCoilsRequest struct {
+	modbusTcpRequestComm
 	Quantity uint16 //要读取的数量
 }
 
-func (req *ReadCoilsRequest) handleReadCoils() ModbusTcpResponse {
+func (req *readCoilsRequest) handleReadCoils() modbusTcpResponse {
 	req.Quantity = binary.BigEndian.Uint16(req.raw[10:12])
-	res := ModbusTcpResponse{
-		MBAPHeader:    req.MBAPHeader,
+	res := modbusTcpResponse{
+		mBAPHeader:    req.mBAPHeader,
 		DeviceAddress: req.DeviceAddress,
 		FunctionCode:  req.FunctionCode,
 	}

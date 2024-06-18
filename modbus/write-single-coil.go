@@ -4,12 +4,12 @@ import (
 	"encoding/binary"
 )
 
-type WriteSingleCoilRequest struct {
-	ModbusTcpRequestComm
+type writeSingleCoilRequest struct {
+	modbusTcpRequestComm
 	Data []byte // 要写入的数据
 }
 
-func (req WriteSingleCoilRequest) handleWriteSingleCoil() ModbusTcpResponse {
+func (req writeSingleCoilRequest) handleWriteSingleCoil() modbusTcpResponse {
 	//只要一位
 	value := binary.BigEndian.Uint16(req.raw[req.cursor : req.cursor+2])
 	req.cursor += 2
@@ -19,8 +19,8 @@ func (req WriteSingleCoilRequest) handleWriteSingleCoil() ModbusTcpResponse {
 		req.Data = []byte{0}
 	}
 	cache[int(req.StartingAddress)] = req.Data[0]
-	res := ModbusTcpResponse{
-		MBAPHeader:    req.MBAPHeader,
+	res := modbusTcpResponse{
+		mBAPHeader:    req.mBAPHeader,
 		DeviceAddress: req.DeviceAddress,
 		FunctionCode:  req.FunctionCode,
 	}

@@ -4,21 +4,22 @@ import (
 	"encoding/binary"
 	"fmt"
 	"modbus-server/sockets"
+	"strconv"
 )
 
 var cache = make([]byte, 10000)
 
-type ModbusTcpResponse struct {
-	MBAPHeader
+type modbusTcpResponse struct {
+	mBAPHeader
 	DeviceAddress uint8  //设备地址
 	FunctionCode  uint8  //功能码
 	Data          []byte //数据
 }
 
-func RunModbusServer() {
+func RunModbusServer(port int) {
 	server := &sockets.Server{}
-	server.RegisterMessageHandler(MessageHandler)
-	err := server.Start(":502")
+	server.RegisterMessageHandler(messageHandler)
+	err := server.Start(":" + strconv.Itoa(port))
 	if err != nil {
 		fmt.Println("Error starting server:", err)
 		return
@@ -28,7 +29,7 @@ func RunModbusServer() {
 	select {}
 }
 
-func MessageHandler(requestBytes []byte) []byte {
+func messageHandler(requestBytes []byte) []byte {
 	// 模拟Modbus TCP请求数据
 	// 这里只模拟了Modbus部分，实际请求还包括MBAP Header
 	//modbusTCPRequest = []byte{
@@ -42,22 +43,22 @@ func MessageHandler(requestBytes []byte) []byte {
 	//	0x00, 0x03, // 寄存器数量
 	//}
 	cursor := 0
-	request := &ModbusTcpRequestComm{raw: requestBytes, cursor: cursor}
+	request := &modbusTcpRequestComm{raw: requestBytes, cursor: cursor}
 	request.parseMBAPHeader()        //解析头部
 	request.parseModbusRequestComm() //解析公共部分
 	fmt.Printf("request: %+v \n", *request)
-	response := ModbusTcpResponse{}
+	response := modbusTcpResponse{}
 	switch request.FunctionCode {
 	case 1: //读取线圈状态（Read Coils）
-		req := ReadCoilsRequest{ModbusTcpRequestComm: *request}
+		req := readCoilsRequest{modbusTcpRequestComm: *request}
 		response = req.handleReadCoils()
 		break
 	case 5: //写入单个线圈（Write Single Coil）
-		req := WriteSingleCoilRequest{ModbusTcpRequestComm: *request}
+		req := writeSingleCoilRequest{modbusTcpRequestComm: *request}
 		response = req.handleWriteSingleCoil()
 		break
 	case 15: //写入多个线圈（Write Multiple Coils）
-		req := WriteMultipleCoilsRequest{ModbusTcpRequestComm: *request}
+		req := writeMultipleCoilsRequest{modbusTcpRequestComm: *request}
 		response = req.handleWriteMultipleCoils()
 		break
 		//default:
@@ -107,7 +108,7 @@ func MessageHandler(requestBytes []byte) []byte {
 //}
 
 // 构建Modbus TCP响应
-func buildModbusTCPResponse(response ModbusTcpResponse) []byte {
+func buildModbusTCPResponse(response modbusTcpResponse) []byte {
 	// 这里只是一个示例，实际响应应根据实际读取的数据构建
 	// 假设我们读取到的数据是两个线圈状态，都是ON (0xFF)
 	// 每个线圈状态占用1个字节，所以两个线圈状态占用2个字节

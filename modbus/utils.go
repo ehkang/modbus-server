@@ -6,8 +6,8 @@ import (
 	"strconv"
 )
 
-// Coils2Binary 线圈转换为二进制
-func Coils2Binary(data []byte) []byte {
+// uint8ArrayToBinary uint8值的数组转换为二进制数组
+func uint8ArrayToBinary(data []byte) []byte {
 	bytes := make([]byte, 0)
 	for i := 0; i < len(data); i++ {
 		bytes = append(bytes, uint8ToBinaryBytes(data[i])...)

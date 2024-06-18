@@ -2,8 +2,8 @@ package modbus
 
 import "encoding/binary"
 
-type ModbusTcpRequestComm struct {
-	MBAPHeader
+type modbusTcpRequestComm struct {
+	mBAPHeader
 	DeviceAddress   uint8  //设备地址
 	FunctionCode    uint8  //功能码
 	StartingAddress uint16 //起始地址
@@ -12,7 +12,7 @@ type ModbusTcpRequestComm struct {
 }
 
 // parseMBAPHeader 解析MBAP头部
-func (req *ModbusTcpRequestComm) parseMBAPHeader() {
+func (req *modbusTcpRequestComm) parseMBAPHeader() {
 	// 直接跳过6个字节的MBAP Header，因为这里不解析Unit Identifier
 	req.TransactionID = binary.BigEndian.Uint16(req.raw[0:2])
 	req.ProtocolID = binary.BigEndian.Uint16(req.raw[2:4])
@@ -21,7 +21,7 @@ func (req *ModbusTcpRequestComm) parseMBAPHeader() {
 }
 
 // 解析Modbus消息公共部分
-func (req *ModbusTcpRequestComm) parseModbusRequestComm() {
+func (req *modbusTcpRequestComm) parseModbusRequestComm() {
 	req.DeviceAddress = req.raw[req.cursor]
 	req.cursor++
 	req.FunctionCode = req.raw[req.cursor]
