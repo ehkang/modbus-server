@@ -15,7 +15,7 @@ func (req writeMultipleCoilsRequest) handleWriteMultipleCoils() modbusTcpRespons
 	bit2 := uint8ArrayToBinary(req.raw[13 : 13+req.ByteCount]) //取出来有效值 （若不符合协议规范，额外多出来的直接抛弃）
 	data := bit2[:req.Quantity]
 	for i, byte1 := range data {
-		cache[int(req.StartingAddress)+i] = byte1
+		cacheCoils[int(req.StartingAddress)+i] = byte1
 	}
 	res := modbusTcpResponse{
 		mBAPHeader:    req.mBAPHeader,

@@ -7,7 +7,9 @@ import (
 	"strconv"
 )
 
-var cache = make([]byte, 10000)
+var cacheCoils = make([]byte, 10000)
+
+var cacheRegisters = make([]uint16, 10000)
 
 type modbusTcpResponse struct {
 	mBAPHeader
@@ -53,9 +55,18 @@ func messageHandler(requestBytes []byte) []byte {
 		req := readCoilsRequest{modbusTcpRequestComm: *request}
 		response = req.handleReadCoils()
 		break
+	case 3, 4: //读寄存器
+		req := readHoldingRegistersRequest{modbusTcpRequestComm: *request}
+		response = req.handleReadHoldingRegisters()
+		break
+
 	case 5: //写入单个线圈（Write Single Coil）
 		req := writeSingleCoilRequest{modbusTcpRequestComm: *request}
 		response = req.handleWriteSingleCoil()
+		break
+	case 6: //写入单个寄存器（Write Single Register）
+		req := writeSingleRegisterRequest{modbusTcpRequestComm: *request}
+		response = req.handleWriteSingleRegisterRequest()
 		break
 	case 15: //写入多个线圈（Write Multiple Coils）
 		req := writeMultipleCoilsRequest{modbusTcpRequestComm: *request}
@@ -71,36 +82,11 @@ func messageHandler(requestBytes []byte) []byte {
 }
 
 //switch request.FunctionCode {
-//case 1: //读取线圈状态（Read Coils）
-//	request.Quantity = binary.BigEndian.Uint16(message[10:12])
-//	break
 //case 2: //读取输入状态（Read Discrete Inputs）
 //	request.Quantity = binary.BigEndian.Uint16(message[10:12])
 //	break
-//case 3: //读取保持寄存器（Read Holding Registers）
-//	request.Quantity = binary.BigEndian.Uint16(message[10:12])
-//	break
-//case 4: //读取输入寄存器（Read Input Registers）
-//	request.Quantity = binary.BigEndian.Uint16(message[10:12])
-//	break
-//case 5: //写入单个线圈（Write Single Coil）
-//	//只要一位
-//	value := binary.BigEndian.Uint16(message[10:12])
-//	if value == 65280 {
-//		request.Data = []byte{1}
-//	} else if value == 0 {
-//		request.Data = []byte{0}
-//	}
-//	break
 //case 6: //写入单个寄存器（Write Single Register）
 //	request.Data = message[12:]
-//	break
-//case 15: //写入多个线圈（Write Multiple Coils）
-//	//array := message[13:]+
-//	byteCount := message[12]                                   //使用字节数量
-//	request.Quantity = binary.BigEndian.Uint16(message[10:12]) //线圈值的数量
-//	bit2 := Coils2Binary(message[13 : 13+byteCount])           //取出来有效值 （若不符合协议规范，额外多出来的直接抛弃）
-//	request.Data = bit2[:request.Quantity]
 //	break
 //case 16: //写入多个寄存器（Write Multiple Registers）
 //	request.Data = message[12:]

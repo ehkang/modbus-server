@@ -17,7 +17,7 @@ func (req *readCoilsRequest) handleReadCoils() modbusTcpResponse {
 		DeviceAddress: req.DeviceAddress,
 		FunctionCode:  req.FunctionCode,
 	}
-	data := cache[req.StartingAddress : req.StartingAddress+req.Quantity]
+	data := cacheCoils[req.StartingAddress : req.StartingAddress+req.Quantity]
 
 	toUint8, err := binaryBytesToUint8(data)
 	if err != nil {

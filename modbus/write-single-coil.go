@@ -18,7 +18,7 @@ func (req writeSingleCoilRequest) handleWriteSingleCoil() modbusTcpResponse {
 	} else if value == 0 {
 		req.Data = []byte{0}
 	}
-	cache[int(req.StartingAddress)] = req.Data[0]
+	cacheCoils[int(req.StartingAddress)] = req.Data[0]
 	res := modbusTcpResponse{
 		mBAPHeader:    req.mBAPHeader,
 		DeviceAddress: req.DeviceAddress,
