@@ -63,7 +63,7 @@ func (s *Server) handleClient(conn net.Conn) {
 	}
 
 	s.clients.Store(conn, client)
-	fmt.Println(client.conn.RemoteAddr(), "上线")
+	fmt.Println(time.Now().Format("2006-01-02 15:04:05"), client.conn.RemoteAddr(), "上线")
 	go s.readFromClient(client)
 
 	go func() {
@@ -83,7 +83,7 @@ func (s *Server) handleClient(conn net.Conn) {
 	time.AfterFunc(10*time.Second, func() {
 		_ = conn.Close()
 	})
-	fmt.Println(client.conn.RemoteAddr(), "断开")
+	fmt.Println(time.Now().Format("2006-01-02 15:04:05"), client.conn.RemoteAddr(), "断开")
 }
 
 // readFromClient 从客户端读取数据到队列

@@ -48,7 +48,7 @@ func messageHandler(requestBytes []byte) []byte {
 	request := &modbusTcpRequestComm{raw: requestBytes, cursor: cursor}
 	request.parseMBAPHeader()        //解析头部
 	request.parseModbusRequestComm() //解析公共部分
-	fmt.Printf("request: %+v \n", *request)
+	//fmt.Printf("request: %+v \n", *request)
 	response := modbusTcpResponse{}
 	switch request.FunctionCode {
 	case 1: //读取线圈状态（Read Coils）
@@ -79,7 +79,7 @@ func messageHandler(requestBytes []byte) []byte {
 		//default:
 		//	response.Data = cache[request.StartingAddress : request.StartingAddress+binary.BigEndian.Uint16(request.Data[10:12])]
 	}
-	fmt.Printf("response: %+v \n", response)
+	//fmt.Printf("response: %+v \n", response)
 	// 根据解析结果构建响应
 	responseBytes := buildModbusTCPResponse(response)
 	return responseBytes
