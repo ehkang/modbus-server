@@ -2,7 +2,6 @@ package modbus
 
 import (
 	"encoding/binary"
-	"fmt"
 )
 
 type writeSingleRegisterRequest struct {
@@ -22,7 +21,8 @@ func (req writeSingleRegisterRequest) handleWriteSingleRegisterRequest() modbusT
 	for i, uint16Value := range req.Data {
 		cacheRegisters[int(req.StartingAddress)+i] = uint16Value
 	}
-	fmt.Println("cacheRegisters", cacheRegisters[int(req.StartingAddress):int(req.StartingAddress)+20])
+	//responseData := make([]byte, 2)
+	//binary.BigEndian.PutUint16(responseData, req.Quantity)
 	res := modbusTcpResponse{
 		mBAPHeader:    req.mBAPHeader,
 		DeviceAddress: req.DeviceAddress,
