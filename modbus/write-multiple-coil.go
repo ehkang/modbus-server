@@ -4,7 +4,7 @@ import "encoding/binary"
 
 type writeMultipleCoilsRequest struct {
 	modbusTcpRequestComm
-	Quantity  uint16 //要读取的数量
+	Quantity  uint16 //要写入的数量
 	ByteCount uint8
 	Data      []byte // 要写入的数据
 }

@@ -56,7 +56,7 @@ func messageHandler(requestBytes []byte) []byte {
 		response = req.handleReadCoils()
 		break
 	case 3, 4: //读寄存器
-		req := readHoldingRegistersRequest{modbusTcpRequestComm: *request}
+		req := readAnyRegistersRequest{modbusTcpRequestComm: *request}
 		response = req.handleReadHoldingRegisters()
 		break
 
@@ -71,6 +71,10 @@ func messageHandler(requestBytes []byte) []byte {
 	case 15: //写入多个线圈（Write Multiple Coils）
 		req := writeMultipleCoilsRequest{modbusTcpRequestComm: *request}
 		response = req.handleWriteMultipleCoils()
+		break
+	case 16: //写入多个寄存器（Write Multiple Registers）
+		req := writeMultipleRegisterRequest{modbusTcpRequestComm: *request}
+		response = req.handleWriteMultipleRegisterRequest()
 		break
 		//default:
 		//	response.Data = cache[request.StartingAddress : request.StartingAddress+binary.BigEndian.Uint16(request.Data[10:12])]

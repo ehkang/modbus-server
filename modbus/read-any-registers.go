@@ -2,12 +2,12 @@ package modbus
 
 import "encoding/binary"
 
-type readHoldingRegistersRequest struct {
+type readAnyRegistersRequest struct {
 	modbusTcpRequestComm
 	Quantity uint16 //要读取的数量
 }
 
-func (req readHoldingRegistersRequest) handleReadHoldingRegisters() modbusTcpResponse {
+func (req readAnyRegistersRequest) handleReadHoldingRegisters() modbusTcpResponse {
 	req.Quantity = binary.BigEndian.Uint16(req.raw[req.cursor : req.cursor+2])
 	req.cursor += 2
 
