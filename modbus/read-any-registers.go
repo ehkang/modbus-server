@@ -12,10 +12,11 @@ func (req readAnyRegistersRequest) handleReadHoldingRegisters() modbusTcpRespons
 	req.cursor += 2
 
 	readData := cacheRegisters[req.StartingAddress : req.StartingAddress+req.Quantity]
-	readBytes := make([]byte, len(readData)+1*2)
-	binary.BigEndian.PutUint16(readBytes[0:], uint16(len(readData)))
+	readBytes := make([]byte, len(readData)*2+1) //初始化数组,第一位字节是后面字节的数量值，
+	readBytes[0] = byte(len(readData))
+	//binary.BigEndian.PutUint16(readBytes[0:], uint16(len(readData)))
 	for i, uint16Value := range readData {
-		binary.BigEndian.PutUint16(readBytes[1+i*2:], uint16Value)
+		binary.BigEndian.PutUint16(readBytes[1+i*2:], uint16Value) //跳过第一个字节
 	}
 	res := modbusTcpResponse{
 		mBAPHeader:    req.mBAPHeader,
