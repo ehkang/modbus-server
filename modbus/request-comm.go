@@ -11,13 +11,23 @@ type modbusTcpRequestComm struct {
 	raw             []byte // 传输的原始数据
 }
 
+type mBAPHeader struct {
+	TransactionID uint16 //事务ID高低位
+	ProtocolID    uint16 //协议标识符
+	Length        uint16 //数据长度，不包括MBAP Header的长度
+	//UnitID        uint8  //单元标识符 设备地址
+}
+
 // parseMBAPHeader 解析MBAP头部
 func (req *modbusTcpRequestComm) parseMBAPHeader() {
+	req.cursor = 0
 	// 直接跳过6个字节的MBAP Header，因为这里不解析Unit Identifier
-	req.TransactionID = binary.BigEndian.Uint16(req.raw[0:2])
-	req.ProtocolID = binary.BigEndian.Uint16(req.raw[2:4])
-	req.Length = binary.BigEndian.Uint16(req.raw[4:6])
-	req.cursor += 6
+	req.TransactionID = binary.BigEndian.Uint16(req.raw[req.cursor : req.cursor+2])
+	req.cursor += 2
+	req.ProtocolID = binary.BigEndian.Uint16(req.raw[req.cursor : req.cursor+2])
+	req.cursor += 2
+	req.Length = binary.BigEndian.Uint16(req.raw[req.cursor : req.cursor+2])
+	req.cursor += 2
 }
 
 // 解析Modbus消息公共部分

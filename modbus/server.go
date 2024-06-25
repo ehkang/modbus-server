@@ -77,25 +77,18 @@ func messageHandler(requestBytes []byte) []byte {
 		response = req.handleWriteMultipleRegisterRequest()
 		break
 		//default:
-		//	response.Data = cache[request.StartingAddress : request.StartingAddress+binary.BigEndian.Uint16(request.Data[10:12])]
+		//	response = modbusTcpResponse{
+		//		mBAPHeader:    request.mBAPHeader,
+		//		DeviceAddress: request.DeviceAddress,
+		//		FunctionCode:  request.FunctionCode,
+		//		Data:          []byte{0, 1},
+		//	}
 	}
 	//fmt.Printf("response: %+v \n", response)
 	// 根据解析结果构建响应
 	responseBytes := buildModbusTCPResponse(response)
 	return responseBytes
 }
-
-//switch request.FunctionCode {
-//case 2: //读取输入状态（Read Discrete Inputs）
-//	request.Quantity = binary.BigEndian.Uint16(message[10:12])
-//	break
-//case 6: //写入单个寄存器（Write Single Register）
-//	request.Data = message[12:]
-//	break
-//case 16: //写入多个寄存器（Write Multiple Registers）
-//	request.Data = message[12:]
-//	break
-//}
 
 // 构建Modbus TCP响应
 func buildModbusTCPResponse(response modbusTcpResponse) []byte {
