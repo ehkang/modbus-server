@@ -7,21 +7,28 @@ import (
 	"strconv"
 )
 
-var cacheCoils = make([]byte, 10000)
-
-var cacheRegisters = make([]uint16, 10000)
-
-type modbusTcpResponse struct {
-	mBAPHeader
-	DeviceAddress uint8  //设备地址
-	FunctionCode  uint8  //功能码
-	Data          []byte //数据
+// ModbusServer modbus服务器
+type ModbusServer struct {
+	tcpServer      *sockets.Server
+	port           int
+	storeCoils     []byte
+	storeRegisters []uint16
+	isDebug        bool //是否调试
 }
 
-func RunModbusServer(port int) {
-	server := &sockets.Server{}
-	server.RegisterMessageHandler(messageHandler)
-	err := server.Start(":" + strconv.Itoa(port))
+func NewModbusServer(port, colisLength, registersLength int) ModbusServer {
+	server := ModbusServer{
+		tcpServer:      &sockets.Server{},
+		port:           port,
+		storeCoils:     make([]byte, colisLength),
+		storeRegisters: make([]uint16, registersLength),
+	}
+	return server
+}
+
+func (server ModbusServer) RunModbusServer() {
+	server.tcpServer.RegisterMessageHandler(server.messageHandler)
+	err := server.tcpServer.Start(":" + strconv.Itoa(server.port))
 	if err != nil {
 		fmt.Println("Error starting server:", err)
 		return
@@ -31,7 +38,22 @@ func RunModbusServer(port int) {
 	select {}
 }
 
-func messageHandler(requestBytes []byte) []byte {
+func (server *ModbusServer) Debug() {
+	server.isDebug = true
+}
+
+//var cacheCoils = make([]byte, 10000)
+//
+//var cacheRegisters = make([]uint16, 10000)
+
+type modbusTcpResponse struct {
+	mBAPHeader
+	DeviceAddress uint8  //设备地址
+	FunctionCode  uint8  //功能码
+	Data          []byte //数据
+}
+
+func (server *ModbusServer) messageHandler(requestBytes []byte) []byte {
 	// 模拟Modbus TCP请求数据
 	// 这里只模拟了Modbus部分，实际请求还包括MBAP Header
 	//modbusTCPRequest = []byte{
@@ -48,33 +70,35 @@ func messageHandler(requestBytes []byte) []byte {
 	request := &modbusTcpRequestComm{raw: requestBytes, cursor: cursor}
 	request.parseMBAPHeader()        //解析头部
 	request.parseModbusRequestComm() //解析公共部分
-	//fmt.Printf("request: %+v \n", *request)
+	if server.isDebug {
+		fmt.Printf("request: %+v \n", *request)
+	}
 	response := modbusTcpResponse{}
 	switch request.FunctionCode {
 	case 1: //读取线圈状态（Read Coils）
 		req := readCoilsRequest{modbusTcpRequestComm: *request}
-		response = req.handleReadCoils()
+		response = handleReadCoils(server, req)
 		break
 	case 3, 4: //读寄存器
 		req := readAnyRegistersRequest{modbusTcpRequestComm: *request}
-		response = req.handleReadHoldingRegisters()
+		response = handleAnyRegisters(server, req)
 		break
 
 	case 5: //写入单个线圈（Write Single Coil）
 		req := writeSingleCoilRequest{modbusTcpRequestComm: *request}
-		response = req.handleWriteSingleCoil()
+		response = handleWriteSingleCoil(server, req)
 		break
 	case 6: //写入单个寄存器（Write Single Register）
 		req := writeSingleRegisterRequest{modbusTcpRequestComm: *request}
-		response = req.handleWriteSingleRegisterRequest()
+		response = handleWriteSingleRegisterRequest(server, req)
 		break
 	case 15: //写入多个线圈（Write Multiple Coils）
 		req := writeMultipleCoilsRequest{modbusTcpRequestComm: *request}
-		response = req.handleWriteMultipleCoils()
+		response = handleWriteMultipleCoils(server, req)
 		break
 	case 16: //写入多个寄存器（Write Multiple Registers）
 		req := writeMultipleRegisterRequest{modbusTcpRequestComm: *request}
-		response = req.handleWriteMultipleRegisterRequest()
+		response = handleWriteMultipleRegisterRequest(server, req)
 		break
 		//default:
 		//	response = modbusTcpResponse{
@@ -84,7 +108,9 @@ func messageHandler(requestBytes []byte) []byte {
 		//		Data:          []byte{0, 1},
 		//	}
 	}
-	//fmt.Printf("response: %+v \n", response)
+	if server.isDebug {
+		fmt.Printf("response: %+v \n", response)
+	}
 	// 根据解析结果构建响应
 	responseBytes := buildModbusTCPResponse(response)
 	return responseBytes

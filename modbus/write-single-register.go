@@ -9,7 +9,7 @@ type writeSingleRegisterRequest struct {
 	Data []uint16 // 要写入的数据
 }
 
-func (req writeSingleRegisterRequest) handleWriteSingleRegisterRequest() modbusTcpResponse {
+func handleWriteSingleRegisterRequest(server *ModbusServer, req writeSingleRegisterRequest) modbusTcpResponse {
 
 	for {
 		req.Data = append(req.Data, binary.BigEndian.Uint16(req.raw[req.cursor:req.cursor+2]))
@@ -19,7 +19,7 @@ func (req writeSingleRegisterRequest) handleWriteSingleRegisterRequest() modbusT
 		}
 	}
 	for i, uint16Value := range req.Data {
-		cacheRegisters[int(req.StartingAddress)+i] = uint16Value
+		server.storeRegisters[int(req.StartingAddress)+i] = uint16Value
 	}
 	//responseData := make([]byte, 2)
 	//binary.BigEndian.PutUint16(responseData, req.Quantity)

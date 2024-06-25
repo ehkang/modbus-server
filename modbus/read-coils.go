@@ -10,14 +10,15 @@ type readCoilsRequest struct {
 	Quantity uint16 //要读取的数量
 }
 
-func (req *readCoilsRequest) handleReadCoils() modbusTcpResponse {
-	req.Quantity = binary.BigEndian.Uint16(req.raw[10:12])
+func handleReadCoils(server *ModbusServer, req readCoilsRequest) modbusTcpResponse {
+	req.Quantity = binary.BigEndian.Uint16(req.raw[req.cursor : req.cursor+2])
+	req.cursor += 2
 	res := modbusTcpResponse{
 		mBAPHeader:    req.mBAPHeader,
 		DeviceAddress: req.DeviceAddress,
 		FunctionCode:  req.FunctionCode,
 	}
-	data := cacheCoils[req.StartingAddress : req.StartingAddress+req.Quantity]
+	data := server.storeCoils[req.StartingAddress : req.StartingAddress+req.Quantity]
 
 	toUint8, err := binaryBytesToUint8(data)
 	if err != nil {

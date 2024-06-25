@@ -7,11 +7,10 @@ type readAnyRegistersRequest struct {
 	Quantity uint16 //要读取的数量
 }
 
-func (req readAnyRegistersRequest) handleReadHoldingRegisters() modbusTcpResponse {
+func handleAnyRegisters(server *ModbusServer, req readAnyRegistersRequest) modbusTcpResponse {
 	req.Quantity = binary.BigEndian.Uint16(req.raw[req.cursor : req.cursor+2])
 	req.cursor += 2
-
-	readData := cacheRegisters[req.StartingAddress : req.StartingAddress+req.Quantity]
+	readData := server.storeRegisters[req.StartingAddress : req.StartingAddress+req.Quantity]
 	readBytes := make([]byte, len(readData)*2+1) //初始化数组,第一位字节是后面字节的数量值，
 	readBytes[0] = byte(len(readData))
 	//binary.BigEndian.PutUint16(readBytes[0:], uint16(len(readData)))

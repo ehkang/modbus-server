@@ -9,7 +9,7 @@ type writeSingleCoilRequest struct {
 	Data []byte // 要写入的数据
 }
 
-func (req writeSingleCoilRequest) handleWriteSingleCoil() modbusTcpResponse {
+func handleWriteSingleCoil(server *ModbusServer, req writeSingleCoilRequest) modbusTcpResponse {
 	//只要一位
 	value := binary.BigEndian.Uint16(req.raw[req.cursor : req.cursor+2])
 	req.cursor += 2
@@ -18,7 +18,7 @@ func (req writeSingleCoilRequest) handleWriteSingleCoil() modbusTcpResponse {
 	} else if value == 0 {
 		req.Data = []byte{0}
 	}
-	cacheCoils[int(req.StartingAddress)] = req.Data[0]
+	server.storeCoils[int(req.StartingAddress)] = req.Data[0]
 	res := modbusTcpResponse{
 		mBAPHeader:    req.mBAPHeader,
 		DeviceAddress: req.DeviceAddress,

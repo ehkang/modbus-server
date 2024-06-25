@@ -11,7 +11,7 @@ type writeMultipleRegisterRequest struct {
 	Data      []uint16 // 要写入的数据
 }
 
-func (req writeMultipleRegisterRequest) handleWriteMultipleRegisterRequest() modbusTcpResponse {
+func handleWriteMultipleRegisterRequest(server *ModbusServer, req writeMultipleRegisterRequest) modbusTcpResponse {
 	req.Quantity = binary.BigEndian.Uint16(req.raw[req.cursor : req.cursor+2]) //short为1 int为4
 	req.cursor += 2
 	req.ByteCount = req.raw[req.cursor] //使用字节数量
@@ -24,7 +24,7 @@ func (req writeMultipleRegisterRequest) handleWriteMultipleRegisterRequest() mod
 		}
 	}
 	for i, uint16Value := range req.Data {
-		cacheRegisters[int(req.StartingAddress)+i] = uint16Value
+		server.storeRegisters[int(req.StartingAddress)+i] = uint16Value
 	}
 	responseData := make([]byte, 2)
 	binary.BigEndian.PutUint16(responseData, req.Quantity)

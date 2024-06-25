@@ -3,5 +3,8 @@ package main
 import "modbus-server/modbus"
 
 func main() {
-	modbus.RunModbusServer(502)
+	server := modbus.NewModbusServer(502, 10000, 1000)
+	//server.Debug()
+	server.RunModbusServer()
+
 }
