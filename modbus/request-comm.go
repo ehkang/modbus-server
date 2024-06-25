@@ -32,6 +32,7 @@ func (req *modbusTcpRequestComm) parseMBAPHeader() {
 
 // 解析Modbus消息公共部分
 func (req *modbusTcpRequestComm) parseModbusRequestComm() {
+	req.parseMBAPHeader() //解析头部
 	req.DeviceAddress = req.raw[req.cursor]
 	req.cursor++
 	req.FunctionCode = req.raw[req.cursor]

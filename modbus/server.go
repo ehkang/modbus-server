@@ -1,7 +1,6 @@
 package modbus
 
 import (
-	"encoding/binary"
 	"fmt"
 	"modbus-server/sockets"
 	"strconv"
@@ -38,19 +37,33 @@ func (server ModbusServer) RunModbusServer() {
 	select {}
 }
 
+// Debug 打印调试信息
 func (server *ModbusServer) Debug() {
 	server.isDebug = true
 }
 
-//var cacheCoils = make([]byte, 10000)
-//
-//var cacheRegisters = make([]uint16, 10000)
+// SetCoils 设置线圈
+func (server *ModbusServer) SetCoils(StartingAddress int, coils []byte) {
+	for i, byte1 := range coils {
+		server.storeCoils[StartingAddress+i] = byte1
+	}
+}
 
-type modbusTcpResponse struct {
-	mBAPHeader
-	DeviceAddress uint8  //设备地址
-	FunctionCode  uint8  //功能码
-	Data          []byte //数据
+// GetCoils 获取线圈
+func (server *ModbusServer) GetCoils(StartingAddress, Quantity int) []byte {
+	return server.storeCoils[StartingAddress : StartingAddress+Quantity]
+}
+
+// SetRegisters 设置寄存器
+func (server *ModbusServer) SetRegisters(StartingAddress int, coils []uint16) {
+	for i, uint16 := range coils {
+		server.storeRegisters[StartingAddress+i] = uint16
+	}
+}
+
+// GetRegisters 获取线圈
+func (server *ModbusServer) GetRegisters(StartingAddress, Quantity int) []uint16 {
+	return server.storeRegisters[StartingAddress : StartingAddress+Quantity]
 }
 
 func (server *ModbusServer) messageHandler(requestBytes []byte) []byte {
@@ -68,7 +81,6 @@ func (server *ModbusServer) messageHandler(requestBytes []byte) []byte {
 	//}
 	cursor := 0
 	request := &modbusTcpRequestComm{raw: requestBytes, cursor: cursor}
-	request.parseMBAPHeader()        //解析头部
 	request.parseModbusRequestComm() //解析公共部分
 	if server.isDebug {
 		fmt.Printf("request: %+v \n", *request)
@@ -112,30 +124,6 @@ func (server *ModbusServer) messageHandler(requestBytes []byte) []byte {
 		fmt.Printf("response: %+v \n", response)
 	}
 	// 根据解析结果构建响应
-	responseBytes := buildModbusTCPResponse(response)
+	responseBytes := response.ToBytes()
 	return responseBytes
-}
-
-// 构建Modbus TCP响应
-func buildModbusTCPResponse(response modbusTcpResponse) []byte {
-	// 这里只是一个示例，实际响应应根据实际读取的数据构建
-	// 假设我们读取到的数据是两个线圈状态，都是ON (0xFF)
-	// 每个线圈状态占用1个字节，所以两个线圈状态占用2个字节
-	//response := []byte{0xFF, 0xFF}
-
-	// 构建MBAP Header
-	// 注意：这里简化处理，不包括事务ID和协议ID，因为它们通常在TCP连接中保持一致
-	mbapHeader := []byte{0, 0, 0, 0, 0, 0}
-	//处理头部
-	binary.BigEndian.PutUint16(mbapHeader[0:2], response.TransactionID)
-	binary.BigEndian.PutUint16(mbapHeader[2:4], response.ProtocolID)
-
-	modbusData := []byte{response.DeviceAddress, response.FunctionCode}
-	modbusData = append(modbusData, response.Data...)
-
-	binary.BigEndian.PutUint16(mbapHeader[4:6], uint16(len(modbusData)))
-	// 拼接MBAP Header和响应数据
-	//mbapHeader = append(mbapHeader, []byte{0, 0}...)
-	fullResponse := append(mbapHeader, modbusData...)
-	return fullResponse
 }
