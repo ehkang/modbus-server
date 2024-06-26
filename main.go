@@ -11,13 +11,14 @@ func main() {
 	go server.RunModbusServer()
 
 	for {
-		time.Sleep(2 * time.Second)
-		value := server.GetCoils(117, 1)
+		time.Sleep(time.Second / 10)
+		value := server.GetCoils(118, 1)
 		if value[0] == 0 {
 			value[0] = 1
 		} else {
 			value[0] = 0
 		}
 		server.SetCoils(117, value)
+		server.SetCoils(120, value)
 	}
 }
