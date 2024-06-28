@@ -15,17 +15,17 @@ type ModbusServer struct {
 	isDebug        bool //是否调试
 }
 
-func NewModbusServer(port, colisLength, registersLength int) ModbusServer {
+func NewModbusServer(port, coilsLength, registersLength int) ModbusServer {
 	server := ModbusServer{
 		tcpServer:      &sockets.Server{},
 		port:           port,
-		storeCoils:     make([]byte, colisLength),
+		storeCoils:     make([]byte, coilsLength),
 		storeRegisters: make([]uint16, registersLength),
 	}
 	return server
 }
 
-func (server ModbusServer) RunModbusServer() {
+func (server *ModbusServer) RunModbusServer() {
 	server.tcpServer.RegisterMessageHandler(server.messageHandler)
 	err := server.tcpServer.Start(":" + strconv.Itoa(server.port))
 	if err != nil {
