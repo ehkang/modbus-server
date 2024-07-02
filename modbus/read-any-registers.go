@@ -7,7 +7,13 @@ type readAnyRegistersRequest struct {
 	Quantity uint16 //要读取的数量
 }
 
-func handleAnyRegisters(server *ModbusServer, req readAnyRegistersRequest) modbusTcpResponse {
+func (request *modbusTcpRequestComm) parseReadAnyRegistersRequest() readAnyRegistersRequest {
+	req := readAnyRegistersRequest{modbusTcpRequestComm: *request}
+	return req
+}
+
+func handleAnyRegisters(server *ModbusServer, reqComm modbusTcpRequestComm) modbusTcpResponse {
+	req := reqComm.parseReadAnyRegistersRequest()
 	req.Quantity = binary.BigEndian.Uint16(req.raw[req.cursor : req.cursor+2])
 	req.cursor += 2
 	readData := server.storeRegisters[req.StartingAddress : req.StartingAddress+req.Quantity]

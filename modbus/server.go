@@ -88,29 +88,23 @@ func (server *ModbusServer) messageHandler(requestBytes []byte) []byte {
 	response := modbusTcpResponse{}
 	switch request.FunctionCode {
 	case 1: //读取线圈状态（Read Coils）
-		req := readCoilsRequest{modbusTcpRequestComm: *request}
-		response = handleReadCoils(server, req)
+		response = handleReadCoils(server, *request)
 		break
 	case 3, 4: //读寄存器
-		req := readAnyRegistersRequest{modbusTcpRequestComm: *request}
-		response = handleAnyRegisters(server, req)
+		response = handleAnyRegisters(server, *request)
 		break
 
 	case 5: //写入单个线圈（Write Single Coil）
-		req := writeSingleCoilRequest{modbusTcpRequestComm: *request}
-		response = handleWriteSingleCoil(server, req)
+		response = handleWriteSingleCoil(server, *request)
 		break
 	case 6: //写入单个寄存器（Write Single Register）
-		req := writeSingleRegisterRequest{modbusTcpRequestComm: *request}
-		response = handleWriteSingleRegisterRequest(server, req)
+		response = handleWriteSingleRegisterRequest(server, *request)
 		break
 	case 15: //写入多个线圈（Write Multiple Coils）
-		req := writeMultipleCoilsRequest{modbusTcpRequestComm: *request}
-		response = handleWriteMultipleCoils(server, req)
+		response = handleWriteMultipleCoils(server, *request)
 		break
 	case 16: //写入多个寄存器（Write Multiple Registers）
-		req := writeMultipleRegisterRequest{modbusTcpRequestComm: *request}
-		response = handleWriteMultipleRegisterRequest(server, req)
+		response = handleWriteMultipleRegisterRequest(server, *request)
 		break
 		//default:
 		//	response = modbusTcpResponse{

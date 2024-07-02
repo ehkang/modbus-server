@@ -9,8 +9,13 @@ type writeSingleCoilRequest struct {
 	Data []byte // 要写入的数据
 }
 
-func handleWriteSingleCoil(server *ModbusServer, req writeSingleCoilRequest) modbusTcpResponse {
-	//只要一位
+func (request *modbusTcpRequestComm) parseWriteSingleCoilRequest() writeSingleCoilRequest {
+	req := writeSingleCoilRequest{modbusTcpRequestComm: *request}
+	return req
+}
+
+func handleWriteSingleCoil(server *ModbusServer, reqComm modbusTcpRequestComm) modbusTcpResponse {
+	req := reqComm.parseWriteSingleCoilRequest()
 	value := binary.BigEndian.Uint16(req.raw[req.cursor : req.cursor+2])
 	req.cursor += 2
 	if value == 65280 {

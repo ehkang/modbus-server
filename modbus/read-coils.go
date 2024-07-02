@@ -10,7 +10,13 @@ type readCoilsRequest struct {
 	Quantity uint16 //要读取的数量
 }
 
-func handleReadCoils(server *ModbusServer, req readCoilsRequest) modbusTcpResponse {
+func (request *modbusTcpRequestComm) parseReadCoilsRequest() readCoilsRequest {
+	req := readCoilsRequest{modbusTcpRequestComm: *request}
+	return req
+}
+
+func handleReadCoils(server *ModbusServer, reqComm modbusTcpRequestComm) modbusTcpResponse {
+	req := reqComm.parseReadCoilsRequest()
 	req.Quantity = binary.BigEndian.Uint16(req.raw[req.cursor : req.cursor+2])
 	req.cursor += 2
 	res := modbusTcpResponse{

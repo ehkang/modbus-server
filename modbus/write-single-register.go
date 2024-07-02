@@ -9,8 +9,13 @@ type writeSingleRegisterRequest struct {
 	Data []uint16 // 要写入的数据
 }
 
-func handleWriteSingleRegisterRequest(server *ModbusServer, req writeSingleRegisterRequest) modbusTcpResponse {
+func (request *modbusTcpRequestComm) parseWriteSingleRegisterRequest() writeSingleRegisterRequest {
+	req := writeSingleRegisterRequest{modbusTcpRequestComm: *request}
+	return req
+}
 
+func handleWriteSingleRegisterRequest(server *ModbusServer, reqComm modbusTcpRequestComm) modbusTcpResponse {
+	req := reqComm.parseWriteSingleRegisterRequest()
 	for {
 		req.Data = append(req.Data, binary.BigEndian.Uint16(req.raw[req.cursor:req.cursor+2]))
 		req.cursor += 2

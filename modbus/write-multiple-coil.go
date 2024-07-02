@@ -9,7 +9,13 @@ type writeMultipleCoilsRequest struct {
 	Data      []byte // 要写入的数据
 }
 
-func handleWriteMultipleCoils(server *ModbusServer, req writeMultipleCoilsRequest) modbusTcpResponse {
+func (request *modbusTcpRequestComm) parseWriteMultipleCoilsRequest() writeMultipleCoilsRequest {
+	req := writeMultipleCoilsRequest{modbusTcpRequestComm: *request}
+	return req
+}
+
+func handleWriteMultipleCoils(server *ModbusServer, reqComm modbusTcpRequestComm) modbusTcpResponse {
+	req := reqComm.parseWriteMultipleCoilsRequest()
 	req.Quantity = binary.BigEndian.Uint16(req.raw[req.cursor : req.cursor+2]) //要写的线圈值的数量
 	req.cursor += 2
 	req.ByteCount = req.raw[req.cursor] //使用字节数量
