@@ -7,7 +7,7 @@ import (
 
 func main() {
 	server := modbus.NewModbusServer(8502, 10000, 10000)
-	//server.Debug()
+	server.Debug()
 	go server.RunModbusServer()
 
 	for {

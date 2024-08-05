@@ -8,8 +8,8 @@ import (
 	"sync"
 )
 
-// ModbusAgent modbus代理
-type ModbusAgent struct {
+// TcpAgent Tcp代理
+type TcpAgent struct {
 	tcpServer    *sockets.Server
 	port         int
 	serverAddr   string
@@ -17,8 +17,8 @@ type ModbusAgent struct {
 	clientTunnel sync.Map // 客户端连接隧道
 }
 
-func NewModbusAgent(port int, serverAddr string) ModbusAgent {
-	server := ModbusAgent{
+func NewTcpAgent(port int, serverAddr string) TcpAgent {
+	server := TcpAgent{
 		tcpServer:  &sockets.Server{},
 		port:       port,
 		serverAddr: serverAddr,
@@ -26,7 +26,7 @@ func NewModbusAgent(port int, serverAddr string) ModbusAgent {
 	return server
 }
 
-func (server *ModbusAgent) RunModbusAgent() {
+func (server *TcpAgent) RunTcpAgent() {
 	server.tcpServer.RegisterMessageHandler(server.messageHandler)
 	server.tcpServer.RegisterClientDisconnectHandler(server.clientDisconnectHandler)
 	err := server.tcpServer.Start(":" + strconv.Itoa(server.port))
@@ -40,12 +40,12 @@ func (server *ModbusAgent) RunModbusAgent() {
 }
 
 // Debug 打印调试信息
-func (server *ModbusAgent) Debug() {
+func (server *TcpAgent) Debug() {
 	server.isDebug = true
 }
 
 // 客户端断开
-func (server *ModbusAgent) clientDisconnectHandler(clientAddr string) {
+func (server *TcpAgent) clientDisconnectHandler(clientAddr string) {
 	if client, ok := server.clientTunnel.Load(clientAddr); ok {
 		client.(net.Conn).Close()
 	}
@@ -53,7 +53,7 @@ func (server *ModbusAgent) clientDisconnectHandler(clientAddr string) {
 }
 
 // 消息处理
-func (server *ModbusAgent) messageHandler(clientAddr string, requestBytes []byte) []byte {
+func (server *TcpAgent) messageHandler(clientAddr string, requestBytes []byte) []byte {
 	var serverConn net.Conn
 	if client, ok := server.clientTunnel.Load(clientAddr); ok {
 		serverConn = client.(net.Conn)
