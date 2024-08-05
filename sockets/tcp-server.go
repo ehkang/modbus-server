@@ -8,7 +8,7 @@ import (
 )
 
 // MessageHandler 消息回调
-type MessageHandler func(clientAddr string, msg []byte) []byte
+type MessageHandler func(clientAddr net.Addr, msg []byte) []byte
 
 // ClientDisconnectHandler 客户端断开回调
 type ClientDisconnectHandler func(string)
@@ -119,7 +119,7 @@ func (s *Server) readFromClient(client *Client) {
 		// 调用注册的消息处理回调函数
 		if s.messageHnd != nil {
 			go func() {
-				replay := s.messageHnd(client.conn.RemoteAddr().String(), msg)
+				replay := s.messageHnd(client.conn.RemoteAddr(), msg)
 				s.SendMessageToClient(client.conn, replay)
 			}()
 		} else {

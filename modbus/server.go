@@ -3,6 +3,7 @@ package modbus
 import (
 	"fmt"
 	"modbus-server/sockets"
+	"net"
 	"strconv"
 )
 
@@ -66,7 +67,7 @@ func (server *ModbusServer) GetRegisters(StartingAddress, Quantity int) []uint16
 	return server.storeRegisters[StartingAddress : StartingAddress+Quantity]
 }
 
-func (server *ModbusServer) messageHandler(clientAddr string, requestBytes []byte) []byte {
+func (server *ModbusServer) messageHandler(clientAddr net.Addr, requestBytes []byte) []byte {
 	// 模拟Modbus TCP请求数据
 	// 这里只模拟了Modbus部分，实际请求还包括MBAP Header
 	//modbusTCPRequest = []byte{

@@ -53,7 +53,7 @@ func (server *TcpAgent) clientDisconnectHandler(clientAddr string) {
 }
 
 // 消息处理
-func (server *TcpAgent) messageHandler(clientAddr string, requestBytes []byte) []byte {
+func (server *TcpAgent) messageHandler(clientAddr net.Addr, requestBytes []byte) []byte {
 	var serverConn net.Conn
 	if client, ok := server.clientTunnel.Load(clientAddr); ok {
 		serverConn = client.(net.Conn)

@@ -2,77 +2,167 @@ package agent
 
 import (
 	"fmt"
-	"modbus-server/sockets"
+	"log"
 	"net"
-	"strconv"
+	"sync"
+	"time"
 )
 
-// UdpAgent Udp代理
-type UdpAgent struct {
-	updServer  *sockets.UdpServer
-	port       int
-	serverAddr string
-	isDebug    bool //是否调试
+const (
+	listenPort = 1701             // 代理服务器监听的本地地址和端口
+	remoteAddr = "10.10.1.1:1700" // 远程服务器的地址和端口
+	timeout    = 10 * time.Second // 会话超时时间
+)
+
+// Session 结构体用于存储每个客户端会话的信息
+type Session struct {
+	ClientConn *net.UDPConn // 客户端的UDP连接
+	ServerConn *net.UDPConn // 到远程服务器的UDP连接
+	Timer      *time.Timer  // 超时计时器
 }
 
-func NewUdpAgent(port int, serverAddr string) UdpAgent {
-	server := UdpAgent{
-		updServer:  &sockets.UdpServer{},
-		port:       port,
-		serverAddr: serverAddr,
-	}
-	return server
-}
+// Sessions 映射用于存储所有活动的会话
+var Sessions = struct {
+	sync.Mutex
+	m map[string]*Session
+}{m: make(map[string]*Session)}
 
-func (server *UdpAgent) RunUdpAgent() {
-	server.updServer.RegisterMessageHandler(server.messageHandler)
-	err := server.updServer.Start("10.20.1.1:" + strconv.Itoa(server.port))
+func NewUDPProxyServer() {
+	// 解析远程地址
+	//remoteUDPAddr, err := net.ResolveUDPAddr("udp4", remoteAddr)
+	//if err != nil {
+	//	log.Fatal(err)
+	//}
+
+	//// 创建远程连接
+	//remoteConn, err := net.DialUDP("udp4", nil, remoteUDPAddr)
+	//if err != nil {
+	//	log.Fatal(err)
+	//}
+	//defer remoteConn.Close()
+
+	// 创建代理服务器监听器
+	listener, err := net.ListenUDP("udp4", &net.UDPAddr{Port: listenPort, IP: net.ParseIP("0.0.0.0")})
 	if err != nil {
-		fmt.Println("Error starting agent:", err)
+		log.Fatal(err)
+	}
+	defer listener.Close()
+
+	fmt.Println("UDP Proxy listening on", listenPort)
+
+	// 接收客户端请求
+	for {
+		buf := make([]byte, 1500) // 一个合理的UDP数据包大小
+		n, clientAddr, err := listener.ReadFromUDP(buf)
+		if err != nil {
+			log.Println(err)
+			continue
+		}
+
+		go handleClientRequest(buf[:n], clientAddr)
+	}
+}
+
+func handleClientRequest(buf []byte, clientAddr *net.UDPAddr) {
+	// 为每个客户端创建一个新的UDPConn
+	clientConn, err := net.DialUDP("udp4", nil, clientAddr)
+	if err != nil {
+		log.Println(err)
+		return
+	}
+	defer clientConn.Close()
+
+	serverAddr, err := net.ResolveUDPAddr("udp4", remoteAddr)
+	if err != nil {
+		log.Fatal(err)
+	}
+	// 为每个客户端创建一个新的UDPConn
+	serverConn, err := net.DialUDP("udp4", nil, serverAddr)
+	if err != nil {
+		log.Println(err)
+		return
+	}
+	defer clientConn.Close()
+
+	// 创建会话
+	session := &Session{
+		ClientConn: clientConn,
+		ServerConn: serverConn,
+		Timer:      time.NewTimer(time.Second * 10),
+	}
+
+	// 设置超时计时器
+	session.Timer = time.AfterFunc(timeout, func() {
+		Sessions.Lock()
+		delete(Sessions.m, clientAddr.String())
+		Sessions.Unlock()
+		clientConn.Close()
+		fmt.Println("Session timed out and closed for client:", clientAddr)
+	})
+
+	// 将会话添加到映射中
+	Sessions.Lock()
+	Sessions.m[clientAddr.String()] = session
+	Sessions.Unlock()
+
+	// 转发请求到远程服务器
+	_, err = session.ServerConn.WriteToUDP(buf, clientAddr)
+	if err != nil {
+		log.Println(err)
 		return
 	}
 
-	// 阻塞主goroutine，防止程序退出
-	select {}
+	// 接收来自远程服务器的响应
+	for {
+		readBuf := make([]byte, 1500)
+		n, remoteAddr, err := session.ServerConn.ReadFromUDP(readBuf)
+		if err != nil {
+			log.Println(err)
+			break
+		}
+
+		// 检查响应是否属于当前会话
+		Sessions.Lock()
+		session, exists := Sessions.m[clientAddr.String()]
+		Sessions.Unlock()
+
+		if !exists {
+			break
+		}
+
+		// 转发响应回客户端
+		_, err = session.ClientConn.WriteToUDP(readBuf[:n], remoteAddr)
+		if err != nil {
+			log.Println(err)
+			break
+		}
+
+		// 重置超时计时器
+		session.Timer.Reset(timeout)
+	}
+
+	// 清理会话
+	session.Timer.Stop()
+	Sessions.Lock()
+	delete(Sessions.m, clientAddr.String())
+	Sessions.Unlock()
 }
 
-// Debug 打印调试信息
-func (server *UdpAgent) Debug() {
-	server.isDebug = true
+func init() {
+	go cleanupSessions()
 }
 
-// 消息处理
-func (server *UdpAgent) messageHandler(clientAddr string, requestBytes []byte) []byte {
-
-	if server.isDebug {
-		fmt.Printf("request: %s %+v \n", clientAddr, requestBytes)
+func cleanupSessions() {
+	for {
+		time.Sleep(1 * time.Second) // 每秒检查一次
+		Sessions.Lock()
+		for id, session := range Sessions.m {
+			if time.Since(<-session.Timer.C) > timeout {
+				delete(Sessions.m, id)
+				session.ClientConn.Close()
+				fmt.Println("Session cleaned up due to timeout:", id)
+			}
+		}
+		Sessions.Unlock()
 	}
-	conn, err := net.Dial("udp", server.serverAddr)
-	if err != nil {
-		fmt.Println("Dial error:", err)
-		return nil
-	}
-
-	// 发送数据
-	_, err = conn.Write(requestBytes)
-	if err != nil {
-		fmt.Println("Write error:", err)
-		return nil
-	}
-
-	// 读取服务器响应
-	response := make([]byte, 4096)
-	n, err := conn.Read(response)
-	if err != nil {
-		fmt.Println("Read error:", err)
-		return nil
-	}
-
-	if server.isDebug {
-		fmt.Printf("response: %+v \n", requestBytes)
-	}
-
-	// 根据解析结果构建响应
-	responseBytes := response[:n]
-	return responseBytes
 }
