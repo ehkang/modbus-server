@@ -66,7 +66,7 @@ func (server *ModbusServer) GetRegisters(StartingAddress, Quantity int) []uint16
 	return server.storeRegisters[StartingAddress : StartingAddress+Quantity]
 }
 
-func (server *ModbusServer) messageHandler(requestBytes []byte) []byte {
+func (server *ModbusServer) messageHandler(clientAddr string, requestBytes []byte) []byte {
 	// 模拟Modbus TCP请求数据
 	// 这里只模拟了Modbus部分，实际请求还包括MBAP Header
 	//modbusTCPRequest = []byte{
@@ -115,7 +115,7 @@ func (server *ModbusServer) messageHandler(requestBytes []byte) []byte {
 		//	}
 	}
 	if server.isDebug {
-		fmt.Printf("response: %+v \n", response)
+		fmt.Printf("response:%s  %+v \n", clientAddr, response)
 	}
 	// 根据解析结果构建响应
 	responseBytes := response.ToBytes()
