@@ -9,9 +9,9 @@ import (
 )
 
 const (
-	listenPort = 1701             // 代理服务器监听的本地地址和端口
-	remoteAddr = "10.10.1.1:1700" // 远程服务器的地址和端口
-	timeout    = 10 * time.Second // 会话超时时间
+	listenPort = 1701              // 代理服务器监听的本地地址和端口
+	remoteAddr = "10.10.1.83:1700" // 远程服务器的地址和端口
+	timeout    = 10 * time.Second  // 会话超时时间
 )
 
 // Session 结构体用于存储每个客户端会话的信息
@@ -45,6 +45,7 @@ func NewUDPProxyServer() {
 	listener, err := net.ListenUDP("udp4", &net.UDPAddr{Port: listenPort, IP: net.ParseIP("0.0.0.0")})
 	if err != nil {
 		log.Fatal(err)
+		panic(err)
 	}
 	defer listener.Close()
 
@@ -52,8 +53,9 @@ func NewUDPProxyServer() {
 
 	// 接收客户端请求
 	for {
-		buf := make([]byte, 1500) // 一个合理的UDP数据包大小
+		buf := make([]byte, 4096) // 一个合理的UDP数据包大小
 		n, clientAddr, err := listener.ReadFromUDP(buf)
+		fmt.Println(clientAddr)
 		if err != nil {
 			log.Println(err)
 			continue
@@ -65,25 +67,25 @@ func NewUDPProxyServer() {
 
 func handleClientRequest(buf []byte, clientAddr *net.UDPAddr) {
 	// 为每个客户端创建一个新的UDPConn
-	clientConn, err := net.DialUDP("udp4", nil, clientAddr)
+	clientConn, err := net.DialUDP("udp4", &net.UDPAddr{IP: net.ParseIP("10.20.1.1"), Port: listenPort}, clientAddr)
 	if err != nil {
 		log.Println(err)
-		return
+		panic(err)
 	}
-	defer clientConn.Close()
 
 	serverAddr, err := net.ResolveUDPAddr("udp4", remoteAddr)
 	if err != nil {
 		log.Fatal(err)
+		panic(err)
 	}
 	// 为每个客户端创建一个新的UDPConn
-	serverConn, err := net.DialUDP("udp4", nil, serverAddr)
+	serverConn, err := net.DialUDP("udp4", &net.UDPAddr{IP: net.ParseIP("10.20.1.1"), Port: 1256}, serverAddr)
 	if err != nil {
 		log.Println(err)
 		return
 	}
-	defer clientConn.Close()
 
+	fmt.Println("New client connected to", clientConn.RemoteAddr(), serverConn.RemoteAddr())
 	// 创建会话
 	session := &Session{
 		ClientConn: clientConn,
@@ -106,16 +108,18 @@ func handleClientRequest(buf []byte, clientAddr *net.UDPAddr) {
 	Sessions.Unlock()
 
 	// 转发请求到远程服务器
-	_, err = session.ServerConn.WriteToUDP(buf, clientAddr)
+	n, err := session.ServerConn.Write(buf)
 	if err != nil {
 		log.Println(err)
-		return
+		panic(err)
 	}
+	fmt.Println("转发到服务器,", n)
 
 	// 接收来自远程服务器的响应
 	for {
-		readBuf := make([]byte, 1500)
-		n, remoteAddr, err := session.ServerConn.ReadFromUDP(readBuf)
+		readBuf := make([]byte, 4096)
+		n, _, err := session.ServerConn.ReadFromUDP(readBuf)
+		fmt.Println("接受到服务器,", n)
 		if err != nil {
 			log.Println(err)
 			break
@@ -131,7 +135,7 @@ func handleClientRequest(buf []byte, clientAddr *net.UDPAddr) {
 		}
 
 		// 转发响应回客户端
-		_, err = session.ClientConn.WriteToUDP(readBuf[:n], remoteAddr)
+		_, err = session.ClientConn.WriteToUDP(readBuf[:n], clientAddr)
 		if err != nil {
 			log.Println(err)
 			break
