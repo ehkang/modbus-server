@@ -54,6 +54,10 @@ func (server *TcpAgent) clientDisconnectHandler(clientAddr string) {
 
 // 消息处理
 func (server *TcpAgent) messageHandler(clientAddr net.Addr, requestBytes []byte) []byte {
+	if server.isDebug {
+		fmt.Printf("request: %+v \n", requestBytes)
+		fmt.Printf("request: %+v \n", string(requestBytes))
+	}
 	var serverConn net.Conn
 	if client, ok := server.clientTunnel.Load(clientAddr); ok {
 		serverConn = client.(net.Conn)
@@ -82,11 +86,11 @@ func (server *TcpAgent) messageHandler(clientAddr net.Addr, requestBytes []byte)
 		return nil
 	}
 
-	if server.isDebug {
-		fmt.Printf("response: %+v \n", requestBytes)
-	}
-
 	// 根据解析结果构建响应
 	responseBytes := response[:n]
+	if server.isDebug {
+		fmt.Printf("response: %+v \n", responseBytes)
+		fmt.Printf("response: %+v \n", string(responseBytes))
+	}
 	return responseBytes
 }
